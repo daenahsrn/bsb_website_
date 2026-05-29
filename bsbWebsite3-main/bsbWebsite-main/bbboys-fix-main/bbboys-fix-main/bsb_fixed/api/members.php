@@ -39,7 +39,8 @@ try {
             } else {
                 // Get all members
                 $stmt = $member->getAll();
-                $members = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $result = $stmt->get_result();
+                $members = $result->fetch_all(MYSQLI_ASSOC);
                 http_response_code(200);
                 echo json_encode([
                     'success' => true,

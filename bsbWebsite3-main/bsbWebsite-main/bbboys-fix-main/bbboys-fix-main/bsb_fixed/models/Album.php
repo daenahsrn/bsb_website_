@@ -25,14 +25,14 @@ class Album {
     public function getAll($search = '') {
         $query = "SELECT * FROM " . $this->table;
         if (!empty($search)) {
-            $query .= " WHERE title LIKE :search OR description LIKE :search";
+            $query .= " WHERE title LIKE ? OR description LIKE ?";
         }
         $query .= " ORDER BY release DESC, title ASC";
         
         $stmt = $this->conn->prepare($query);
         if (!empty($search)) {
             $searchParam = "%{$search}%";
-            $stmt->bindParam(':search', $searchParam);
+            $stmt->bind_param("ss", $searchParam, $searchParam);
         }
         $stmt->execute();
         return $stmt;
@@ -44,7 +44,8 @@ class Album {
     public function getSingle() {
         $query = "SELECT * FROM " . $this->table . " WHERE album_id = ? LIMIT 1";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([$this->album_id]);
+        $stmt->bind_param("i", $this->album_id);
+        $stmt->execute();
         return $stmt;
     }
 
@@ -54,7 +55,7 @@ class Album {
     public function create() {
         $query = "INSERT INTO " . $this->table . " 
                   (title, release, cover_img, description) 
-                  VALUES (:title, :release, :cover_img, :description)";
+                  VALUES (?, ?, ?, ?)";
         
         $stmt = $this->conn->prepare($query);
         
@@ -63,10 +64,10 @@ class Album {
         if($this->description) $this->description = htmlspecialchars(strip_tags($this->description));
         
         return $stmt->execute([
-            ':title' => $this->title,
-            ':release' => $this->release,
-            ':cover_img' => $this->cover_img,
-            ':description' => $this->description
+            $this->title,
+            $this->release,
+            $this->cover_img,
+            $this->description
         ]);
     }
 
@@ -75,8 +76,8 @@ class Album {
      */
     public function update() {
         $query = "UPDATE " . $this->table . " 
-                  SET title = :title, release = :release, cover_img = :cover_img, description = :description
-                  WHERE album_id = :album_id";
+                  SET title = ?, release = ?, cover_img = ?, description = ?
+                  WHERE album_id = ?";
         
         $stmt = $this->conn->prepare($query);
         
@@ -85,11 +86,11 @@ class Album {
         if($this->description) $this->description = htmlspecialchars(strip_tags($this->description));
         
         return $stmt->execute([
-            ':album_id' => $this->album_id,
-            ':title' => $this->title,
-            ':release' => $this->release,
-            ':cover_img' => $this->cover_img,
-            ':description' => $this->description
+            $this->title,
+            $this->release,
+            $this->cover_img,
+            $this->description,
+            $this->album_id
         ]);
     }
 
@@ -97,10 +98,10 @@ class Album {
      * Delete album
      */
     public function delete() {
-        $query = "DELETE FROM " . $this->table . " WHERE album_id = :album_id";
+        $query = "DELETE FROM " . $this->table . " WHERE album_id = ?";
         $stmt = $this->conn->prepare($query);
         $this->album_id = htmlspecialchars(strip_tags($this->album_id));
-        return $stmt->execute([':album_id' => $this->album_id]);
+        return $stmt->execute([$this->album_id]);
     }
 
     /**
@@ -110,7 +111,7 @@ class Album {
         $query = "SELECT COUNT(*) as count FROM " . $this->table;
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        $result = $stmt->fetch();
+        $result = $stmt->get_result()->fetch_assoc();
         return $result['count'];
     }
 }

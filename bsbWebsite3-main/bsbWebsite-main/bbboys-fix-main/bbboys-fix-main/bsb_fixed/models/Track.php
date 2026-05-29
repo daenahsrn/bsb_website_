@@ -31,7 +31,8 @@ class Track {
     public function getByAlbumId($albumId) {
         $query = "SELECT * FROM " . $this->table . " WHERE album_id = ? ORDER BY track_no ASC";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([$albumId]);
+        $stmt->bind_param("i", $albumId);
+        $stmt->execute();
         return $stmt;
     }
 
@@ -41,8 +42,10 @@ class Track {
     public function getById($id) {
         $query = "SELECT * FROM " . $this->table . " WHERE song_id = ?";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([$id]);
-        return $stmt->fetch();
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        return $result->fetch_assoc();
     }
 
     /**
@@ -102,7 +105,7 @@ class Track {
         $query = "SELECT COUNT(*) as count FROM " . $this->table;
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        $result = $stmt->fetch();
+        $result = $stmt->get_result()->fetch_assoc();
         return $result['count'];
     }
 
@@ -112,8 +115,9 @@ class Track {
     public function getCountByAlbum($albumId) {
         $query = "SELECT COUNT(*) as count FROM " . $this->table . " WHERE album_id = ?";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([$albumId]);
-        $result = $stmt->fetch();
+        $stmt->bind_param("i", $albumId);
+        $stmt->execute();
+        $result = $stmt->get_result()->fetch_assoc();
         return $result['count'];
     }
 }

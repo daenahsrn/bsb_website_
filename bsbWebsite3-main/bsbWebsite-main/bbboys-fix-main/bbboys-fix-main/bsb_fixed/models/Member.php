@@ -29,14 +29,14 @@ class Member {
     public function getAll($search = '') {
         $query = "SELECT * FROM " . $this->table;
         if (!empty($search)) {
-            $query .= " WHERE name LIKE :search OR stage_name LIKE :search OR nationality LIKE :search";
+            $query .= " WHERE name LIKE ? OR stage_name LIKE ? OR nationality LIKE ?";
         }
         $query .= " ORDER BY name ASC";
         
         $stmt = $this->conn->prepare($query);
         if (!empty($search)) {
             $searchParam = "%{$search}%";
-            $stmt->bindParam(':search', $searchParam);
+            $stmt->bind_param("sss", $searchParam, $searchParam, $searchParam);
         }
         $stmt->execute();
         return $stmt;
@@ -48,14 +48,17 @@ class Member {
     public function getById($id) {
         $query = "SELECT * FROM " . $this->table . " WHERE member_id = ? LIMIT 1";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([(int)$id]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        return $result->fetch_assoc();
     }
 
     public function getSingle() {
         $query = "SELECT * FROM " . $this->table . " WHERE member_id = ? LIMIT 1";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([$this->member_id]);
+        $stmt->bind_param("i", $this->member_id);
+        $stmt->execute();
         return $stmt;
     }
 
@@ -77,7 +80,7 @@ class Member {
 
         $query = "INSERT INTO " . $this->table . " 
                   (about_id, name, stage_name, birthdate, nationality, position, profile_img, bio) 
-                  VALUES (:about_id, :name, :stage_name, :birthdate, :nationality, :position, :profile_img, :bio)";
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         
         $stmt = $this->conn->prepare($query);
         
@@ -89,14 +92,14 @@ class Member {
         if ($this->bio)         $this->bio         = htmlspecialchars(strip_tags($this->bio));
         
         return $stmt->execute([
-            ':about_id'    => $this->about_id,
-            ':name'        => $this->name,
-            ':stage_name'  => $this->stage_name,
-            ':birthdate'   => $this->birthdate,
-            ':nationality' => $this->nationality,
-            ':position'    => $this->position,
-            ':profile_img' => $this->profile_img,
-            ':bio'         => $this->bio
+            $this->about_id,
+            $this->name,
+            $this->stage_name,
+            $this->birthdate,
+            $this->nationality,
+            $this->position,
+            $this->profile_img,
+            $this->bio
         ]);
     }
 
@@ -121,9 +124,9 @@ class Member {
         }
 
         $query = "UPDATE " . $this->table . " 
-                  SET about_id = :about_id, name = :name, stage_name = :stage_name, birthdate = :birthdate, 
-                      nationality = :nationality, position = :position, profile_img = :profile_img, bio = :bio
-                  WHERE member_id = :member_id";
+                  SET about_id = ?, name = ?, stage_name = ?, birthdate = ?, 
+                      nationality = ?, position = ?, profile_img = ?, bio = ?
+                  WHERE member_id = ?";
         
         $stmt = $this->conn->prepare($query);
         
@@ -135,15 +138,15 @@ class Member {
         if ($this->bio)         $this->bio         = htmlspecialchars(strip_tags($this->bio));
         
         return $stmt->execute([
-            ':member_id'   => $this->member_id,
-            ':about_id'    => $this->about_id,
-            ':name'        => $this->name,
-            ':stage_name'  => $this->stage_name,
-            ':birthdate'   => $this->birthdate,
-            ':nationality' => $this->nationality,
-            ':position'    => $this->position,
-            ':profile_img' => $this->profile_img,
-            ':bio'         => $this->bio
+            $this->about_id,
+            $this->name,
+            $this->stage_name,
+            $this->birthdate,
+            $this->nationality,
+            $this->position,
+            $this->profile_img,
+            $this->bio,
+            $this->member_id
         ]);
     }
 
@@ -154,10 +157,10 @@ class Member {
         if ($id !== null) {
             $this->member_id = $id;
         }
-        $query = "DELETE FROM " . $this->table . " WHERE member_id = :member_id";
+        $query = "DELETE FROM " . $this->table . " WHERE member_id = ?";
         $stmt = $this->conn->prepare($query);
         $this->member_id = htmlspecialchars(strip_tags($this->member_id));
-        return $stmt->execute([':member_id' => $this->member_id]);
+        return $stmt->execute([$this->member_id]);
     }
 
     /**
@@ -167,7 +170,7 @@ class Member {
         $query = "SELECT COUNT(*) as count FROM " . $this->table;
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        $result = $stmt->fetch();
+        $result = $stmt->get_result()->fetch_assoc();
         return $result['count'];
     }
 }

@@ -29,7 +29,8 @@ try {
             if ($action === 'getById' && isset($_GET['id'])) {
                 // Get single history event
                 $history->timeline_id = $_GET['id'];
-                $result = $history->getSingle()->fetch(PDO::FETCH_ASSOC);
+                $stmt = $history->getSingle();
+                $result = $stmt->get_result()->fetch_assoc();
                 if ($result) {
                     http_response_code(200);
                     echo json_encode($result);
@@ -41,7 +42,7 @@ try {
                 // Get all history events
                 $search = isset($_GET['search']) ? $_GET['search'] : '';
                 $stmt = $history->getAll($search);
-                $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $events = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
                 http_response_code(200);
                 echo json_encode([
                     'success' => true,
