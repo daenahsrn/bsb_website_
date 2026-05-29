@@ -11,8 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['username']) && isset(
 
     if ($db) {
         $stmt = $db->prepare("SELECT admin_id, username, password FROM admins WHERE username = ? LIMIT 1");
-        $stmt->execute([$username]);
-        $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt->bind_param("s", $username);
+        $stmt->execute();
+        $admin = $stmt->get_result()->fetch_assoc();
 
         if ($admin && password_verify($password, $admin['password'])) {
             $_SESSION['admin_id'] = $admin['admin_id'];

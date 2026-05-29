@@ -24,14 +24,14 @@ class History {
     public function getAll($search = '') {
         $query = "SELECT * FROM " . $this->table;
         if (!empty($search)) {
-            $query .= " WHERE description LIKE :search OR YEAR(year) LIKE :search";
+            $query .= " WHERE description LIKE ? OR YEAR(year) LIKE ?";
         }
         $query .= " ORDER BY YEAR(year) ASC";
         
         $stmt = $this->conn->prepare($query);
         if (!empty($search)) {
             $searchParam = "%{$search}%";
-            $stmt->bindParam(':search', $searchParam);
+            $stmt->bind_param("ss", $searchParam, $searchParam);
         }
         $stmt->execute();
         return $stmt;
@@ -43,7 +43,8 @@ class History {
     public function getSingle() {
         $query = "SELECT * FROM " . $this->table . " WHERE timeline_id = ? LIMIT 1";
         $stmt = $this->conn->prepare($query);
-        $stmt->execute([$this->timeline_id]);
+        $stmt->bind_param("i", $this->timeline_id);
+        $stmt->execute();
         return $stmt;
     }
 
@@ -53,7 +54,7 @@ class History {
     public function create() {
         $query = "INSERT INTO " . $this->table . " 
                   (year, title, description) 
-                  VALUES (:year, :title, :description)";
+                  VALUES (?, ?, ?)";
         
         $stmt = $this->conn->prepare($query);
         
@@ -61,9 +62,9 @@ class History {
         $this->description = htmlspecialchars(strip_tags($this->description));
         
         return $stmt->execute([
-            ':year' => $this->year,
-            ':title' => $this->title,
-            ':description' => $this->description
+            $this->year,
+            $this->title,
+            $this->description
         ]);
     }
 
@@ -72,8 +73,8 @@ class History {
      */
     public function update() {
         $query = "UPDATE " . $this->table . " 
-                  SET year = :year, title = :title, description = :description
-                  WHERE timeline_id = :timeline_id";
+                  SET year = ?, title = ?, description = ?
+                  WHERE timeline_id = ?";
         
         $stmt = $this->conn->prepare($query);
         
@@ -81,10 +82,10 @@ class History {
         $this->description = htmlspecialchars(strip_tags($this->description));
         
         return $stmt->execute([
-            ':timeline_id' => $this->timeline_id,
-            ':year' => $this->year,
-            ':title' => $this->title,
-            ':description' => $this->description
+            $this->year,
+            $this->title,
+            $this->description,
+            $this->timeline_id
         ]);
     }
 
@@ -92,10 +93,10 @@ class History {
      * Delete history event
      */
     public function delete() {
-        $query = "DELETE FROM " . $this->table . " WHERE timeline_id = :timeline_id";
+        $query = "DELETE FROM " . $this->table . " WHERE timeline_id = ?";
         $stmt = $this->conn->prepare($query);
         $this->timeline_id = htmlspecialchars(strip_tags($this->timeline_id));
-        return $stmt->execute([':timeline_id' => $this->timeline_id]);
+        return $stmt->execute([$this->timeline_id]);
     }
 
     /**
@@ -105,7 +106,7 @@ class History {
         $query = "SELECT COUNT(*) as count FROM " . $this->table;
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        $result = $stmt->fetch();
+        $result = $stmt->get_result()->fetch_assoc();
         return $result['count'];
     }
 }

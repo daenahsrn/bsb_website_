@@ -19,17 +19,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $conn->prepare("SELECT admin_id, username FROM admins WHERE username = ? AND password = ? LIMIT 1");
         $stmt->bind_param("ss", $username, $hashed_password);
         $stmt->execute();
-        $result = $stmt->get_result();
+        $result = $stmt->get_result()->fetch_assoc();
         
-        if ($result && $result->num_rows === 1) {
+        if ($result) {
             $_SESSION['username'] = $username;
             header("Location: dashboard.php");
             exit;
         } else {
             $error = "Invalid username or password.";
         }
-        $stmt->close();
-        $conn->close();
     }
 }
 ?>
