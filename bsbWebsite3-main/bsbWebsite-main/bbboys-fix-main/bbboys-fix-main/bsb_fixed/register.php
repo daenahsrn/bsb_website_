@@ -25,9 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         // Check for duplicate username
         $stmt = $conn->prepare("SELECT admin_id FROM admins WHERE username = ? LIMIT 1");
-        $stmt->execute([$username]);
+        $stmt->bind_param("s", $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
         
-        if ($stmt->rowCount() > 0) {
+        if ($result->num_rows > 0) {
             $error = "Username already exists.";
         } else {
             // Hash password
@@ -35,8 +37,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Insert user
             $insert = $conn->prepare("INSERT INTO admins (username, password) VALUES (?, ?)");
+            $insert->bind_param("ss", $username, $hashed_password);
             
-            if ($insert->execute([$username, $hashed_password])) {
+            if ($insert->execute()) {
                 $_SESSION['username'] = $username;
                 header("Location: login.php");
                 exit;
@@ -44,7 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "Registration failed. Please try again.";
             }
         }
+        $stmt->close();
     }
+    $conn->close();
 }
 ?>
 <!DOCTYPE html>
