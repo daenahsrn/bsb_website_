@@ -27,9 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $conn->prepare("SELECT admin_id FROM admins WHERE username = ? LIMIT 1");
         $stmt->bind_param("s", $username);
         $stmt->execute();
-        $stmt->store_result();
+        $result = $stmt->get_result();
         
-        if ($stmt->num_rows > 0) {
+        if ($result->num_rows > 0) {
             $error = "Username already exists.";
         } else {
             // Hash password
@@ -46,11 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $error = "Registration failed. Please try again.";
             }
-            $insert->close();
         }
         $stmt->close();
-        $conn->close();
     }
+    $conn->close();
 }
 ?>
 <!DOCTYPE html>
